@@ -178,30 +178,42 @@ function horizontalWave(progress, direction, entering, time) {
   const filledLeft = (direction === "right") === entering;
   return { edge, shape: edge + (filledLeft ? " L0 1000 L0 0 Z" : " L1000 1000 L1000 0 Z") };
 }
-function animateSideWave(direction, changePage) {
-  return new Promise(resolve => {
-    const start = performance.now();
-    let changed = false;
-    function frame(now) {
-      const t = Math.min(1, (now - start) / 1100);
-      const entering = t < .5;
-      const progress = entering ? t * 2 : (t - .5) * 2;
-      if (!entering && !changed) {
-        changed = true;
-        changePage();
-      }
-      const { edge, shape } = horizontalWave(progress, direction, entering, t);
-      transitionPath.setAttribute("d", shape);
-      [rim, nearEcho, farEcho].forEach(path => path.setAttribute("d", edge));
-      const trail = direction === "right" ? -1 : 1;
-      nearEcho.setAttribute("transform", `translate(${trail * 18} 0)`);
-      farEcho.setAttribute("transform", `translate(${trail * 36} 0)`);
-      cyclePalette(t * palette.length * 2);
-      if (t < 1) requestAnimationFrame(frame);
-      else resolve();
+let waveFrame = 0;
+let pendingSideRoute = false;
+function stopSideWave() {
+  cancelAnimationFrame(waveFrame);
+  waveFrame = 0;
+  overlay.style.visibility = "hidden";
+  overlay.style.opacity = "";
+}
+function animateSideWave(direction) {
+  stopSideWave();
+  overlay.style.visibility = "visible";
+  const start = performance.now();
+  const duration = reducedMotion.matches ? 200 : 850;
+  function frame(now) {
+    const t = Math.min(1, Math.max(0, (now - start) / duration));
+    if (t >= .5 && pendingSideRoute) {
+      pendingSideRoute = false;
+      showRoute();
     }
-    requestAnimationFrame(frame);
-  });
+    const entering = t < .5;
+    const progress = entering ? t * 2 : (t - .5) * 2;
+    const { edge, shape } = horizontalWave(reducedMotion.matches ? .5 : progress, direction, entering, t);
+    transitionPath.setAttribute("d", shape);
+    if (reducedMotion.matches) {
+      transitionPath.setAttribute("d", "M0 0 H1000 V1000 H0 Z");
+      overlay.style.opacity = String(Math.sin(Math.PI * t));
+    }
+    [rim, nearEcho, farEcho].forEach(path => path.setAttribute("d", edge));
+    const trail = direction === "right" ? -1 : 1;
+    nearEcho.setAttribute("transform", `translate(${trail * 18} 0)`);
+    farEcho.setAttribute("transform", `translate(${trail * 36} 0)`);
+    cyclePalette(t * palette.length * 2);
+    if (t < 1) waveFrame = requestAnimationFrame(frame);
+    else stopSideWave();
+  }
+  waveFrame = requestAnimationFrame(frame);
 }
 function showRoute() {
   cancelAnimationFrame(snapFrame);
@@ -211,33 +223,28 @@ function showRoute() {
   window.scrollTo({ top: 0, behavior: "instant" });
   main.querySelector("h1")?.focus({ preventScroll: true });
 }
-let sideNavigating = false;
-document.addEventListener("click", async event => {
-  const link = event.target.closest(".side-link");
+document.addEventListener("click", event => {
+  const link = event.target instanceof Element ? event.target.closest(".side-link") : null;
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (sideNavigating) return;
   const target = link.getAttribute("href");
   const direction = link.classList.contains("right") ? "right" : "left";
-  sideNavigating = true;
-  try {
-    if (!reducedMotion.matches) {
-      overlay.style.visibility = "visible";
-      await animateSideWave(direction, () => {
-        history.pushState(null, "", target);
-        showRoute();
-      });
-    } else {
-      history.pushState(null, "", target);
-      showRoute();
-    }
-  } finally {
-    overlay.style.visibility = "hidden";
-    sideNavigating = false;
-  }
+  stopSideWave();
+  if (location.hash !== target) history.pushState(null, "", target);
+  pendingSideRoute = true;
+  animateSideWave(direction);
 });
+function finishSideWave() {
+  stopSideWave();
+  if (pendingSideRoute) {
+    pendingSideRoute = false;
+    showRoute();
+  }
+}
+window.addEventListener("pagehide", finishSideWave);
+document.addEventListener("visibilitychange", () => { if (document.hidden) finishSideWave(); });
 // All other links and browser history navigate immediately.
-window.addEventListener("hashchange", showRoute);
+window.addEventListener("hashchange", () => { stopSideWave(); pendingSideRoute = false; showRoute(); });
 render();
 
 // Animate the landing illustration gently, at a capped frame rate.
