@@ -104,7 +104,15 @@ function render() {
     });
   } else if (route === "/about") {
     title = "About";
-    main.innerHTML = innerPage("", "About", `<div class="prose">${siteContent.about.map(p => "<p>" + escapeHTML(p) + "</p>").join("")}</div>`, "#/", "Home", "left");
+    main.innerHTML = innerPage("", "About", `<div class="prose">${siteContent.about.map(p => "<p>" + escapeHTML(p) + "</p>").join("")}</div>
+      <button class="scroll-cue about-scroll" type="button" aria-label="Scroll to desk setup">↓</button>`, "#/", "Home", "left");
+    const article = main.querySelector(".inner-page");
+    article.classList.add("about-intro");
+    article.insertAdjacentHTML("afterend", setupSection());
+    initSetup();
+    main.querySelector(".about-scroll").addEventListener("click", () => {
+      snapHomeTo(document.querySelector("#desk-setup").offsetTop);
+    });
   } else if (route === "/blog") {
     title = "Blog";
     main.innerHTML = innerPage("", "Blog", postRows(posts), "#/", "Home", "right");
@@ -271,7 +279,7 @@ function snapHomeTo(destination) {
   snapFrame = requestAnimationFrame(frame);
 }
 window.addEventListener("wheel", event => {
-  const hero = document.querySelector(".hero");
+  const hero = document.querySelector(".hero, .about-intro");
   if (!hero || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   const direction = Math.sign(event.deltaY);
   const boundary = hero.offsetHeight;
@@ -290,7 +298,7 @@ window.addEventListener("wheel", event => {
 let touchStartY = 0;
 window.addEventListener("touchstart", event => { touchStartY = event.touches[0].clientY; }, { passive: true });
 window.addEventListener("touchend", event => {
-  const hero = document.querySelector(".hero");
+  const hero = document.querySelector(".hero, .about-intro");
   if (!hero) return;
   const delta = touchStartY - event.changedTouches[0].clientY;
   const y = window.scrollY, boundary = hero.offsetHeight;

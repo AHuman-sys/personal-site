@@ -330,3 +330,39 @@ html { scroll-behavior: auto; }
 .site-logo img { display: block; width: 44px; height: 44px; }
 .site-logo .logo-dark, :root[data-theme="dark"] .site-logo .logo-light { display: none; }
 :root[data-theme="dark"] .site-logo .logo-dark { display: block; }
+.about-intro { min-height: 100svh; }
+.about-scroll { left: 50%; }
+.setup-section { min-height: 100svh; display: flex; align-items: center; padding: 48px 0; }
+.setup-content { width: min(940px, 86%); margin: 0 auto; }
+.setup-content h2 { margin-bottom: 12px; }
+.setup-figure { position: relative; }
+.desk-drawing { display: block; width: 100%; max-height: 62svh; overflow: visible; }
+.setup-item { fill: none; stroke: var(--fg); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; cursor: help; outline: none; }
+.setup-item .surface { fill: var(--bg); }
+.setup-item .detail { stroke-width: 1; }
+.setup-item:hover, .setup-item:focus-visible, .setup-item[aria-expanded="true"] { stroke: var(--orange); }
+.setup-item[data-item="pc"] { cursor: pointer; }
+.setup-item .orange-item { stroke: var(--orange); }
+.setup-tooltip { position: absolute; z-index: 2; pointer-events: none; max-width: min(290px, 90%); padding: 7px 10px; border: 1px solid var(--line); background: var(--bg); color: var(--strong); font-size: 12px; box-shadow: 0 3px 12px #0002; }
+.setup-hint { color: var(--muted); font-size: 12px; }
+.pc-toggle { background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0; margin-top: 8px; font-size: 12px; }
+.pc-specs { margin-top: 15px; padding: 14px 18px; border: 1px solid var(--line); }
+.pc-specs h3 { font-weight: 400; font-size: 17px; }
+.pc-specs dl { margin: 8px 0 0; font-size: 13px; }
+.pc-specs dl div { display: flex; gap: 16px; }
+.pc-specs dt { width: 38px; color: var(--muted); }
+.pc-specs dd { margin: 0; }
+@media (max-width: 650px) {
+  .setup-content { width: 92%; }
+  .setup-section { min-height: 100svh; }
+}
+/* Monochrome desk illustration in both themes. */
+.setup-figure { background: #202020; border-radius: 6px; padding: 12px; }
+.desk-drawing { color: #fff; max-height: 65svh; }
+.setup-item { stroke: #fff; stroke-width: 1.8; cursor: help; }
+.setup-item .surface { fill: #202020; }
+.setup-item .fine { stroke-width: 1.05; }
+.setup-item:hover, .setup-item:focus-visible, .setup-item.active { stroke: #fff; }
+.setup-item:focus-visible { filter: drop-shadow(0 0 3px #fff8); }
+.setup-tooltip { background: #202020; border-color: #666; color: #fff; white-space: pre-line; max-width: min(320px, 90%); }
+.setup-hint { margin-top: 10px; }
