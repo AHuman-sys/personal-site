@@ -1,6 +1,5 @@
 const main = document.querySelector("#main");
 const overlay = document.querySelector(".transition");
-const transitionPath = document.querySelector("#transition-path");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -24,31 +23,52 @@ document.querySelectorAll("[data-theme-choice]").forEach(button => {
 });
 setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-function waveLines(phase = 0) {
-  const paths = [];
-  for (let j = 0; j < 31; j++) {
-    const u = (j / 30) * 2 - 1;
-    const points = [];
-    for (let i = 0; i <= 100; i++) {
-      const t = i / 100;
-      const envelope = Math.sin(Math.PI * t);
-      const peak = Math.exp(-Math.pow((t - .51 - u * .105) / .205, 2));
-      const x = 26 + 668 * t + 21 * envelope * u;
-      const y = 131 + u * (26 + 38 * envelope) - 78 * peak
-        + 17 * Math.sin(2 * Math.PI * 1.35 * t + u * .9 - phase) * envelope;
-      points.push((i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2));
-    }
-    paths.push(points.join(" "));
+// Six equal square faces form the outlined cube.
+const cubeFaces = [
+  { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
+  { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
+  { n: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0] },
+  { n: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
+  { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1] },
+  { n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, -1] }
+];
+function cubeGeometry(time = 0) {
+  const yaw = .65 + time * .48;
+  const pitch = -.28 + .62 * Math.sin(time * .48);
+  const cx = 90 + 5 * Math.sin(time * .7);
+  const cy = 80 + 3 * Math.cos(time * .85);
+  function rotate([x, y, z]) {
+    const rx = x * Math.cos(yaw) + z * Math.sin(yaw);
+    const rz = -x * Math.sin(yaw) + z * Math.cos(yaw);
+    return [rx, y * Math.cos(pitch) - rz * Math.sin(pitch),
+      y * Math.sin(pitch) + rz * Math.cos(pitch)];
   }
-  return paths;
+  return cubeFaces.map(face => {
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+      const p = rotate(face.n.map((n, i) => n + u * face.u[i] + v * face.v[i]));
+      return [cx + 30 * p[0], cy + 30 * p[1]];
+    });
+    const path = corners.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2)).join(" ") + " Z";
+    return { path, visible: rotate(face.n)[2] > 0 };
+  });
 }
-function waveGraphic() {
-  return `<svg class="wave" viewBox="0 0 720 240" role="presentation" aria-hidden="true">
-    <defs><linearGradient id="fade"><stop offset="0" stop-color="white" stop-opacity="0"/>
-    <stop offset=".14" stop-color="white"/><stop offset=".86" stop-color="white"/>
-    <stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
-    <mask id="wave-fade" maskUnits="userSpaceOnUse" x="0" y="-80" width="720" height="400"><rect x="0" y="-80" width="720" height="400" fill="url(#fade)"/></mask></defs>
-    <g mask="url(#wave-fade)">${waveLines().map(d => `<path d="${d}"/>`).join("")}</g></svg>`;
+function cubeDrawing() {
+  return cubeGeometry().map(({ path, visible }) =>
+    `<path class="die-edge" d="${path}" visibility="${visible ? "visible" : "hidden"}"/>`
+  ).join("");
+}
+function cubeGraphic() {
+  const traces = [
+    "M-9 68 V39 L23 7 H67 L82 -8 H135 L174 31 V51 L155 70 H137 L117 50 H37 L15 72 Z",
+    "M188 77 V112 L157 143 H118 L101 160 H51 L12 121 V102 L30 84 H47 L68 105 H147 L169 83 Z",
+    "M1 83 L21 63 H40 L57 80 L39 98 H19 L1 83 Z",
+    "M-12 108 L20 140 H44 L62 160 H117 L134 143 H159 L190 112 V91 L162 118 H140 L119 140 H68 L49 121 H25 L0 96 Z",
+    "M10 54 L33 31 H57 L74 14 H117 L138 35 H155 L182 62 L166 78 H147 L124 55 H55 L34 76 H21 Z"
+  ];
+  return `<svg class="cube-art" viewBox="-20 -18 220 196" aria-hidden="true">
+    <g class="cube-traces">${traces.map((d, i) => `<path class="trace trace-${i}" pathLength="100" d="${d}"/>`).join("")}</g>
+    <g class="cube-body">${cubeDrawing()}</g>
+  </svg>`;
 }
 function postRows(items) {
   return `<div class="post-list">${items.map(post => `
@@ -61,12 +81,62 @@ function postRows(items) {
 function footer() {
   return `<footer class="footer"><span>© ${new Date().getFullYear()} ${escapeHTML(siteContent.name)}</span></footer>`;
 }
+// A small batch of traces appears every two seconds on the landing page.
+const landingRoutes = [
+  "M8 58 H34 L53 39 H87 L104 22 H148",
+  "M8 24 H42 L62 44 H98 L119 65 H150",
+  "M8 48 H27 L44 31 H72 L88 47 H116 L136 27 H152",
+  "M10 60 H40 L57 43 H92 L109 26 H139 L151 14",
+  "M8 35 H27 L42 50 H63 L84 29 H117 L131 15 H151",
+  "M9 65 H36 L54 47 H78 L95 64 H123 L149 38"
+];
+let landingTraceTimer = 0;
+function landingTraces() {
+  return `<div class="landing-traces" aria-hidden="true"></div>`;
+}
+function stopLandingTraces() {
+  clearInterval(landingTraceTimer);
+  landingTraceTimer = 0;
+}
+function startLandingTraces() {
+  const layer = document.querySelector(".landing-traces");
+  if (!layer || reducedMotion.matches) return;
+  function addBatch() {
+    if (!layer.isConnected) { stopLandingTraces(); return; }
+    const bounds = layer.getBoundingClientRect();
+    const top = Math.max(0, -bounds.top);
+    const bottom = Math.min(bounds.height, innerHeight - bounds.top);
+    if (bottom <= top) return;
+    for (let i = 0; i < 3; i++) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      svg.setAttribute("viewBox", "0 0 160 80");
+      svg.classList.add("landing-trace");
+      const side = i === 0 ? 8 + Math.random() * 18 : i === 1 ? 74 + Math.random() * 18 : 8 + Math.random() * 84;
+      svg.style.setProperty("--x", side + "%");
+      svg.style.setProperty("--y", (top + (i + .2 + Math.random() * .6) / 3 * (bottom - top)) + "px");
+      svg.style.setProperty("--flip", Math.random() < .5 ? "-1" : "1");
+      path.setAttribute("pathLength", "100");
+      path.setAttribute("d", landingRoutes[Math.floor(Math.random() * landingRoutes.length)]);
+      svg.appendChild(path);
+      layer.appendChild(svg);
+      path.addEventListener("animationend", () => svg.remove(), { once: true });
+    }
+  }
+  addBatch();
+  landingTraceTimer = setInterval(addBatch, 2000);
+}
+function glowingName() {
+  return Array.from(siteContent.name, letter => letter === " " ? " " :
+    `<span class="name-letter" aria-hidden="true">${escapeHTML(letter)}</span>`
+  ).join("");
+}
 function homePage() {
-  return `<section class="hero" aria-labelledby="home-title">
+  return `<div class="landing-page">${landingTraces()}<section class="hero" aria-labelledby="home-title">
     <a class="side-link left" aria-label="Blog" href="#/blog"><span class="side-title">Blog</span></a>
     <div class="hero-center">
-      <h1 id="home-title" tabindex="-1">${escapeHTML(siteContent.name)}</h1>
-      <div class="wave-wrap">${waveGraphic()}</div>
+      <h1 id="home-title" tabindex="-1" aria-label="${escapeHTML(siteContent.name)}">${glowingName()}</h1>
+      <div class="cube-wrap">${cubeGraphic()}</div>
     </div>
     <a class="side-link right" aria-label="About" href="#/about"><span class="side-title">About</span></a>
     <button class="scroll-cue" type="button" id="scroll-cue" aria-label="Scroll to About"><span aria-hidden="true">↓</span></button>
@@ -81,7 +151,7 @@ function homePage() {
       <div class="section-heading"><h2>Recent posts</h2><a class="text-link" href="#/blog">All posts</a></div>
       ${postRows(posts.slice(0, 3))}
     </section>
-  </div>${footer()}</div>`;
+  </div>${footer()}</div></div>`;
 }
 function innerPage(label, title, body, back = "#/", backText = "Home", homeSide = "") {
   const edgeLink = homeSide
@@ -95,10 +165,12 @@ function innerPage(label, title, body, back = "#/", backText = "Home", homeSide 
     ${body}</div></article>${footer()}`;
 }
 function render() {
+  stopLandingTraces();
   const route = location.hash.slice(1) || "/";
   let title = "Personal site";
   if (route === "/") {
     main.innerHTML = homePage();
+    startLandingTraces();
     document.querySelector("#scroll-cue").addEventListener("click", () => {
       document.querySelector("#home-about").scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth" });
     });
@@ -131,66 +203,55 @@ function render() {
   }
   document.title = title + " — " + siteContent.name;
 }
-// The wave edge and its colored trails move together across the screen.
-const palette = [
-  [255, 90, 0], [242, 240, 233], [176, 176, 176], [69, 69, 69], [32, 32, 32]
-];
-const gradient = document.querySelector("#transition-colors");
-const colorStops = Array.from({ length: 11 }, (_, i) => {
-  const stop = document.createElementNS("http://www.w3.org/2000/svg", "stop");
-  stop.setAttribute("offset", i / 10);
-  gradient.appendChild(stop);
-  return stop;
+// Staggered screen bands create a short, directional digital transition.
+const svgNS = "http://www.w3.org/2000/svg";
+const bandGroup = document.querySelector("#glitch-bands");
+const detailGroup = document.querySelector("#glitch-details");
+const bandCount = 14;
+const glitchBands = Array.from({ length: bandCount }, (_, i) => {
+  const band = document.createElementNS(svgNS, "rect");
+  const fragment = document.createElementNS(svgNS, "rect");
+  const scan = document.createElementNS(svgNS, "rect");
+  const y = i * 1000 / bandCount;
+  band.setAttribute("class", "glitch-band");
+  band.setAttribute("y", y);
+  band.setAttribute("height", 1000 / bandCount + 1);
+  fragment.setAttribute("class", i % 3 === 0 ? "glitch-orange" : "glitch-silver");
+  fragment.setAttribute("y", y + 9 + (i * 13 % 34));
+  fragment.setAttribute("height", i % 3 === 0 ? 4 : 2);
+  scan.setAttribute("class", i % 4 === 0 ? "glitch-scan glitch-scan-accent" : "glitch-scan");
+  scan.setAttribute("y", y + 1000 / bandCount - 6);
+  scan.setAttribute("height", i % 4 === 0 ? 4 : 2);
+  bandGroup.appendChild(band);
+  detailGroup.append(fragment, scan);
+  return { band, fragment, scan };
 });
-const rim = document.querySelector(".wave-rim");
-const nearEcho = document.querySelector(".echo-near");
-const farEcho = document.querySelector(".echo-far");
-function cyclePalette(phase) {
-  colorStops.forEach((stop, i) => {
-    const position = (i / 10 * palette.length + phase) % palette.length;
-    const index = Math.floor(position);
-    const mix = position - index;
-    const from = palette[index], to = palette[(index + 1) % palette.length];
-    const rgb = from.map((value, channel) => Math.round(value + (to[channel] - value) * mix));
-    stop.setAttribute("stop-color", `rgb(${rgb.join(",")})`);
-  });
-}
-function horizontalWave(progress, direction, entering, time) {
-  // Smootherstep eases acceleration at both ends.
-  const eased = progress ** 3 * (progress * (progress * 6 - 15) + 10);
-  const x = direction === "right" ? -180 + 1360 * eased : 1180 - 1360 * eased;
-  const amplitude = 95 * Math.sin(Math.PI * progress);
-  const points = [];
-  for (let i = 0; i <= 20; i++) {
-    const y = i * 50;
-    const bend = amplitude * (Math.sin(y / 1000 * Math.PI * 2 - time * 5)
-      + .28 * Math.sin(y / 1000 * Math.PI * 4 + time * 3));
-    points.push([x + bend, y]);
-  }
-  // Cubic interpolation keeps the edge smooth between samples.
-  let edge = `M${points[0][0]} 0`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)], p1 = points[i];
-    const p2 = points[i + 1], p3 = points[Math.min(points.length - 1, i + 2)];
-    edge += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6}`;
-    edge += ` ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
-  }
-  const filledLeft = (direction === "right") === entering;
-  return { edge, shape: edge + (filledLeft ? " L0 1000 L0 0 Z" : " L1000 1000 L1000 0 Z") };
-}
-let waveFrame = 0;
+let transitionFrame = 0;
 let pendingSideRoute = false;
-function stopSideWave() {
-  cancelAnimationFrame(waveFrame);
-  waveFrame = 0;
+function stopSideTransition() {
+  cancelAnimationFrame(transitionFrame);
+  transitionFrame = 0;
   overlay.style.visibility = "hidden";
   overlay.style.opacity = "";
 }
-function animateSideWave(direction) {
-  stopSideWave();
+function animateSideTransition(direction) {
+  stopSideTransition();
   overlay.style.visibility = "visible";
   const start = performance.now();
-  const duration = reducedMotion.matches ? 200 : 850;
+  // Choose a new arrangement per navigation, then keep it stable during the pass.
+  const variations = glitchBands.map(() => ({
+    delay: Math.random() * .24,
+    y: Math.random() * 48 + 8,
+    length: 60 + Math.random() * 220,
+    strength: .25 + Math.random() * .35,
+    accent: Math.random() < .28
+  }));
+  glitchBands.forEach(({ scan }, i) => {
+    scan.setAttribute("y", i * 1000 / bandCount + variations[i].y);
+    scan.setAttribute("height", i % 3 === 0 ? 2 : 1);
+    scan.setAttribute("class", variations[i].accent ? "glitch-scan glitch-scan-accent" : "glitch-scan");
+  });
+  const duration = reducedMotion.matches ? 180 : 680;
   function frame(now) {
     const t = Math.min(1, Math.max(0, (now - start) / duration));
     if (t >= .5 && pendingSideRoute) {
@@ -198,22 +259,32 @@ function animateSideWave(direction) {
       showRoute();
     }
     const entering = t < .5;
-    const progress = entering ? t * 2 : (t - .5) * 2;
-    const { edge, shape } = horizontalWave(reducedMotion.matches ? .5 : progress, direction, entering, t);
-    transitionPath.setAttribute("d", shape);
-    if (reducedMotion.matches) {
-      transitionPath.setAttribute("d", "M0 0 H1000 V1000 H0 Z");
-      overlay.style.opacity = String(Math.sin(Math.PI * t));
-    }
-    [rim, nearEcho, farEcho].forEach(path => path.setAttribute("d", edge));
-    const trail = direction === "right" ? -1 : 1;
-    nearEcho.setAttribute("transform", `translate(${trail * 18} 0)`);
-    farEcho.setAttribute("transform", `translate(${trail * 36} 0)`);
-    cyclePalette(t * palette.length * 2);
-    if (t < 1) waveFrame = requestAnimationFrame(frame);
-    else stopSideWave();
+    const phase = entering ? t * 2 : (t - .5) * 2;
+    glitchBands.forEach(({ band, fragment, scan }, i) => {
+      const variation = variations[i];
+      const delay = variation.delay;
+      const p = Math.max(0, Math.min(1, (phase - delay) / (1 - delay)));
+      const eased = p * p * (3 - 2 * p);
+      const width = 1000 * (entering ? eased : 1 - eased);
+      const rightward = direction === "right";
+      const anchorLeft = entering ? rightward : !rightward;
+      const x = anchorLeft ? 0 : 1000 - width;
+      band.setAttribute("x", reducedMotion.matches ? 0 : x);
+      band.setAttribute("width", reducedMotion.matches ? 1000 : width + (width > 0 ? 1 : 0));
+      const length = Math.min(width, variation.length);
+      const edgeX = anchorLeft ? x + width - length : x;
+      fragment.setAttribute("x", edgeX);
+      fragment.setAttribute("width", reducedMotion.matches ? 0 : length);
+      // Hairline streaks span the screen throughout the pass.
+      scan.setAttribute("x", 0);
+      scan.setAttribute("width", reducedMotion.matches ? 0 : 1000);
+      scan.setAttribute("opacity", Math.sin(Math.PI * t) * variation.strength);
+    });
+    overlay.style.opacity = reducedMotion.matches ? String(Math.sin(Math.PI * t)) : "1";
+    if (t < 1) transitionFrame = requestAnimationFrame(frame);
+    else stopSideTransition();
   }
-  waveFrame = requestAnimationFrame(frame);
+  transitionFrame = requestAnimationFrame(frame);
 }
 function showRoute() {
   cancelAnimationFrame(snapFrame);
@@ -229,34 +300,62 @@ document.addEventListener("click", event => {
   event.preventDefault();
   const target = link.getAttribute("href");
   const direction = link.classList.contains("right") ? "right" : "left";
-  stopSideWave();
+  stopSideTransition();
   if (location.hash !== target) history.pushState(null, "", target);
   pendingSideRoute = true;
-  animateSideWave(direction);
+  animateSideTransition(direction);
 });
-function finishSideWave() {
-  stopSideWave();
+function finishSideTransition() {
+  stopSideTransition();
   if (pendingSideRoute) {
     pendingSideRoute = false;
     showRoute();
   }
 }
-window.addEventListener("pagehide", finishSideWave);
-document.addEventListener("visibilitychange", () => { if (document.hidden) finishSideWave(); });
+window.addEventListener("pagehide", finishSideTransition);
+document.addEventListener("visibilitychange", () => { if (document.hidden) finishSideTransition(); });
 // All other links and browser history navigate immediately.
-window.addEventListener("hashchange", () => { stopSideWave(); pendingSideRoute = false; showRoute(); });
+window.addEventListener("hashchange", () => { stopSideTransition(); pendingSideRoute = false; showRoute(); });
 render();
 
-// Animate the landing illustration gently, at a capped frame rate.
-let lastWaveFrame = 0;
+// Track the pointer against the rotating faces, including when it stays still.
+let cubePointer = null;
+function updateCubeHighlight() {
+  const body = document.querySelector(".cube-body");
+  if (!body) return;
+  const hit = cubePointer ? document.elementFromPoint(cubePointer.x, cubePointer.y) : null;
+  body.querySelectorAll(".die-edge").forEach(face => {
+    face.classList.toggle("is-lit", face === hit);
+  });
+}
+window.addEventListener("pointermove", event => {
+  if (event.pointerType === "touch") return;
+  cubePointer = { x: event.clientX, y: event.clientY };
+  updateCubeHighlight();
+}, { passive: true });
+function clearCubeHighlight() {
+  cubePointer = null;
+  updateCubeHighlight();
+}
+document.addEventListener("pointerout", event => {
+  if (!event.relatedTarget) clearCubeHighlight();
+});
+window.addEventListener("blur", clearCubeHighlight);
+
+// Rotate and gently drift the cube, respecting reduced-motion settings.
+let lastCubeFrame = 0;
 function animateLanding(now) {
-  if (!reducedMotion.matches && now - lastWaveFrame >= 40 && window.scrollY < window.innerHeight) {
-    const lines = document.querySelectorAll(".wave g path");
-    if (lines.length) {
-      const values = waveLines(now / 1400);
-      lines.forEach((line, i) => line.setAttribute("d", values[i]));
+  if (!reducedMotion.matches && now - lastCubeFrame >= 32 && window.scrollY < window.innerHeight) {
+    const die = document.querySelector(".cube-body");
+    if (die) {
+      const geometry = cubeGeometry(now / 1000);
+      die.querySelectorAll(".die-edge").forEach((face, i) => {
+        face.setAttribute("d", geometry[i].path);
+        face.setAttribute("visibility", geometry[i].visible ? "visible" : "hidden");
+      });
+      updateCubeHighlight();
     }
-    lastWaveFrame = now;
+    lastCubeFrame = now;
   }
   requestAnimationFrame(animateLanding);
 }

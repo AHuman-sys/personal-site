@@ -78,26 +78,25 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
   text-transform: uppercase;
 }
 .brand-name { color: var(--strong); letter-spacing: .13em; }
-.theme-switch {
+.theme-options {
   display: flex;
   align-items: center;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 30px;
-  gap: 2px;
+  gap: 16px;
 }
-.theme-switch button {
-  width: 33px;
-  height: 31px;
+.theme-options button {
+  padding: 4px 0;
   border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
+  border-bottom: 1px solid transparent;
   background: transparent;
   color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
-.theme-switch button[aria-pressed="true"] { background: var(--strong); color: var(--bg); }
-.theme-switch svg { width: 17px; height: 17px; }
+.theme-options button[aria-pressed="true"] {
+  color: var(--strong);
+  border-bottom-color: var(--orange);
+}
+.theme-options button:hover { color: var(--strong); }
 .hero {
   position: relative;
   min-height: 680px;
@@ -310,16 +309,11 @@ h2 { font-size: clamp(33px, 4.5vw, 58px); margin-bottom: 22px; }
 /* Post rows keep their full-width clickable area without arrow icons. */
 .post-row { grid-template-columns: 125px 1fr; }
 .transition #transition-path { fill: var(--bg); stroke: none; }
-.transition .wave-rim, .transition .wave-echo {
-  fill: none;
-  stroke: url(#transition-colors);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.transition .wave-rim { stroke-width: 13; }
-.transition .echo-near { stroke-width: 4; opacity: .8; }
-.transition .echo-far { stroke-width: 2; opacity: .55; }
+.transition .glitch-band { fill: var(--bg); }
+.transition .glitch-orange { fill: var(--orange); opacity: .8; }
+.transition .glitch-silver { fill: var(--silver); opacity: .65; }
+.transition .glitch-scan { fill: var(--silver); }
+.transition .glitch-scan-accent { fill: var(--orange); }
 @media (max-width: 650px) {
   .post-row { grid-template-columns: 1fr; }
 }
@@ -366,3 +360,103 @@ html { scroll-behavior: auto; }
 .setup-item:focus-visible { filter: drop-shadow(0 0 3px #fff8); }
 .setup-tooltip { background: #202020; border-color: #666; color: #fff; white-space: pre-line; max-width: min(320px, 90%); }
 .setup-hint { margin-top: 10px; }
+
+
+/* Small rotating wireframe on the landing page. */
+.cube-wrap { width: 210px; height: 187px; margin: 20px auto 0; }
+.cube-art { display: block; width: 100%; height: 100%; }
+.cube-art .die-edge { fill: var(--bg); stroke: var(--orange); stroke-width: 1.5; stroke-linejoin: miter; }
+
+
+/* Travelling traces around the cube. */
+.cube-traces .trace {
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0 100;
+  opacity: 0;
+  animation: trace-travel 4.8s linear infinite;
+}
+.cube-traces .trace-1 { animation-duration: 5.7s; animation-delay: -2.4s; }
+.cube-traces .trace-2 { animation-duration: 4.1s; animation-delay: -1.7s; }
+.cube-traces .trace-3 { animation-duration: 6.2s; animation-delay: -3.1s; }
+.cube-traces .trace-4 { animation-duration: 5.3s; animation-delay: -1.2s; }
+@keyframes trace-travel {
+  0% { stroke-dasharray: 0 100; stroke-dashoffset: 0; opacity: 0; }
+  20% { stroke-dasharray: 16 84; stroke-dashoffset: -20; opacity: .7; }
+  65% { stroke-dasharray: 22 78; stroke-dashoffset: -65; opacity: .7; }
+  100% { stroke-dasharray: 0 100; stroke-dashoffset: -100; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cube-traces .trace { animation: none; opacity: .4; stroke-dasharray: 14 86; }
+}
+
+/* Illuminate only the face beneath the pointer. */
+.cube-art .die-edge.is-lit {
+  fill: color-mix(in srgb, var(--orange) 20%, var(--bg));
+  stroke: var(--orange);
+  stroke-width: 1.9;
+  filter: drop-shadow(0 0 4px #ff5a0080);
+}
+
+.cube-art .die-edge { pointer-events: visiblePainted; }
+
+/* Fade the face illumination as the pointer enters and leaves. */
+.cube-art .die-edge {
+  transition: fill .22s ease, filter .26s ease, stroke-width .22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cube-art .die-edge { transition: none; }
+}
+
+/* Faint travelling traces across the landing page. */
+.landing-page { position: relative; isolation: isolate; }
+.landing-page > .hero, .landing-page > .home-sections { position: relative; z-index: 1; }
+.landing-traces {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.landing-trace {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(145px, 21vw, 300px);
+  height: auto;
+  transform: translate(-50%, -50%) scaleX(var(--flip));
+  opacity: .52;
+}
+.landing-trace path {
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0 100;
+  animation: trace-travel 3.2s linear both;
+}
+@media (max-width: 650px) {
+  .landing-trace { width: 135px; opacity: .28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-trace path { animation: none; stroke-dasharray: 12 88; opacity: .4; }
+}
+
+/* Each landing-page letter lights up independently. */
+.name-letter {
+  pointer-events: auto;
+  color: inherit;
+  text-shadow: 0 0 14px transparent;
+  transition: color .22s ease, text-shadow .26s ease;
+}
+.name-letter:hover {
+  color: color-mix(in srgb, var(--orange) 75%, var(--strong));
+  text-shadow: 0 0 14px #ff5a0080;
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-letter { transition: none; }
+}
