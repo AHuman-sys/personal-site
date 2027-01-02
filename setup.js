@@ -32,10 +32,10 @@ function setupSection() {
         <svg class="desk-drawing" viewBox="0 0 800 520" aria-label="Outlined illustration of Felix’s desk setup">
           ${item("desk", `
             <path class="surface" d="M92 263H699L751 339H48Z"/>
-            <path class="surface" d="M78 452l24-40h20l-24 40Z M671 452l24-40h20l-24 40Z"/>
-            <path class="surface" d="M78 452v5h20l24-40v-5 M671 452v5h20l24-40v-5"/>
+            <path class="surface" d="M78 452l24-40h20l-24 40Z M695 452l-24-40h20l24 40Z"/>
+            <path class="surface" d="M78 452v5h20l24-40v-5 M715 452v5h-20l-24-40v-5"/>
             <path class="surface" d="M95 349h10v83H95Z M688 349h10v83h-10Z"/>
-            <path class="fine" d="M102 349v79 M695 349v79"/>
+            <path class="fine" d="M102 349v79 M691 349v79"/>
             <path class="surface" d="M48 339v10h703v-10"/>
           `)}
           ${item("mat", `
