@@ -57,12 +57,12 @@ function setupSection() {
             <path d="M412 229h12"/>
           `)}
           ${item("pc", `<g transform="translate(-10 38)">
-            <path class="surface" d="M641 139l18-12h57v130l-18 13h-57Z"/>
-            <path d="M641 139h57l18-12 M698 139v131"/>
+            <path class="surface" d="M698 139l-18-12h-57v130l18 13h57Z"/>
+            <path d="M698 139h-57l-18-12 M641 139v131"/>
             <rect x="650" y="149" width="38" height="10" rx="2"/>
             <circle cx="680" cy="169" r="3"/>
             <path class="fine" d="M651 188h37 M651 203h37 M651 218h37 M651 233h37"/>
-          `)}
+          </g>`)}
           ${item("phone", `
             <path class="surface" d="m188 282 23-8 27 32-24 11q-3 1-6-3l-22-27q-2-3 2-5Z"/>
             <path class="fine" d="m193 285 16-6 22 26-18 7Z"/>
