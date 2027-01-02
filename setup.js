@@ -57,7 +57,8 @@ function setupSection() {
             <path d="M412 229h12"/>
           `)}
           ${item("pc", `<g transform="translate(-10 38)">
-            <rect class="surface" x="641" y="139" width="57" height="131" rx="4"/>
+            <path class="surface" d="M698 139l-18-12h-57v130l18 13h57Z"/>
+            <path d="M698 139h-57l-18-12 M641 139v131"/>
             <rect x="650" y="149" width="38" height="10" rx="2"/>
             <circle cx="680" cy="169" r="3"/>
             <path class="fine" d="M651 188h37 M651 203h37 M651 218h37 M651 233h37"/>
